@@ -5560,7 +5560,7 @@ void VBMicrolensing::TripleAstroLightCurveOrbital(double* pr, double* ts, double
 		pphi_2 = atan2(Cinc * Sphi_2, Cphi_2);
 		psis[i] = pphi_2 - pphi;
 		cbeta = cos(psis[i]);
-		cbeta = sin(psis[i]);
+		sbeta = sin(psis[i]);
 
 		u = u0 + pai1 * Et[1] - pai2 * Et[0];
 		tn = (ts[i] + lighttravel - t0 - lighttravel0) * tE_inv + pai1 * Et[0] + pai2 * Et[1];
