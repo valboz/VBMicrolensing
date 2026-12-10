@@ -1189,13 +1189,12 @@ PYBIND11_MODULE(VBMicrolensing, m) {
             return results;
         },
         R"mydelimiter(
-            Static binary lens light curve for a given set of parameters.
-            Uses the BinaryMag2 function.
+            Triple lens light curve with orbital motion.
 
             Parameters
             ----------
             params : list[float]
-                List of parameters [log(s12), log(q2), u0, alpha, log(rho), log(tE), t0, log(s13), log(q3), psi,px1,px2, w1, w2, w3]
+                List of parameters [log(s12), log(q2), u0, alpha, log(rho), log(tE), t0, log(s13), log(q3), psi, px1, px2, w1, w2, w3]
             times : list[float] 
                 Array of times at which the magnification is calculated.
  
