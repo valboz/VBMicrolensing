@@ -222,7 +222,7 @@ pr = [math.log(s), math.log(q), u0, alpha, math.log(rho), math.log(tE), t0, paiN
 magnificationsorb, y1orb, y2orb, sorb = VBM.BinaryLightCurveOrbital(pr,t)
 plt.plot(t,magnificationsorb,"y")
 
-# And now let us calculate with the bianry source
+# And now let us calculate with the binary source
 magnificationsbin, y1bin, y2bin, y21bin, y22bin, sbin = VBM.BinSourceBinLensLightCurve(pr,t)
 plt.plot(t,magnificationsbin,"g")
 ```
