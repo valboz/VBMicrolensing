@@ -3809,8 +3809,8 @@ _curve* VBMicrolensing::NewImagespoly(_theta* theta) {
 	static double dlmax = 1.0e-12, dzmax = 1.e-10, dJ2, ob2, cq, Jold, LLold;
 	static int ngood, nplus, nminus, bad, isso, ncrit, igood, iter, iter2;
 	const double fzpol = 1.e-2;
-	static double mi, tst, isgood, goodpol[MAXM], Jpol[MAXM], dnn2;
-	static complex zpol[MAXM];
+	static double mi, tst, isgood, goodpol[MAXM], Jpol[MAXM], dnn2, Jacpol;
+	static complex zpol[MAXM], J1pol, J1cpol;
 	static _curve* Prov;
 	static _point* scan, * prin, * fifth, * left, * right, * center;
 
@@ -3835,35 +3835,37 @@ _curve* VBMicrolensing::NewImagespoly(_theta* theta) {
 		zpol[i] = zr[i];
 		goodpol[i] = good[i];
 		Jpol[i] = Jacs[i];
-		if (good[i] > dlmax && good[i] < 1.e9) {
-			dnn2 = 1.e100;
-			for (int j = 0; j < n2 + 1; j++)
-				if (j != i) { tst = abs2(zr[j] - zr[i]); if (tst < dnn2) dnn2 = tst; }
-			dnn2 *= fzpol;
-			z = zo = zr[i];
-			zc = conj(z);
-			_MJacobians1
+		if (good[i] > dlmax) {
+			zo = zr[i];
+			LL = zaltc[i] - conj(zo);
+			J1cpol = J1c[i];
 			LLold = good[i];
-			Jold = Jacs[i];
+			z = zo + (conj(LL) - LL * J1cpol) / Jpol[i];
+			mi = abs2(z - zr[i]);
+			dnn2 = 1.e100;
+			for (int j = 0; j < n2 + 1 && mi <= dnn2; j++)
+				if (j != i) { tst = abs2(zr[j] - zr[i]) * fzpol; if (tst < dnn2) dnn2 = tst; }
 			for (iter = 0; iter < 20; iter++) {
-				delta = (conj(LL) - LL * J1c[i]) / Jacs[i];
-				z = zo + delta;
-				zc = conj(z);
-				_MJacobians1
+				if (abs2(z - zr[i]) > dnn2) break;
+				LL = yc + m[0] / z;
+				for (int j = 1; j < n; j++) LL = LL + m[j] / (z - a[j]);
+				LL = LL - conj(z);
 				tst = abs2(LL);
-				if (!(tst < LLold) || signbit(Jacs[i]) != signbit(Jold) || abs2(z - zr[i]) > dnn2) break;
+				if (!(tst < LLold)) break;
+				J1pol = m[0] / (z * z);
+				for (int j = 1; j < n; j++) J1pol = J1pol + m[j] / ((z - a[j]) * (z - a[j]));
+				J1cpol = conj(J1pol);
+				Jacpol = (1 - J1pol * J1cpol).re;
+				if (signbit(Jacpol) != signbit(Jpol[i])) break;
 				zo = z;
 				LLold = tst;
-				Jpol[i] = Jacs[i];
+				Jpol[i] = Jacpol;
+				z = zo + (conj(LL) - LL * J1cpol) / Jpol[i];
 			}
 			if (LLold < dlmax) {
 				zpol[i] = zo;
 				goodpol[i] = LLold;
 			}
-			else Jpol[i] = Jold;
-			z = zr[i];
-			zc = conj(z);
-			_MJacobians1
 		}
 	}
 	for (int i = n2; i >= 0; i--) {
@@ -3956,8 +3958,8 @@ _curve* VBMicrolensing::NewImagesmultipoly(_theta* theta) {
 	static double dlmax = 1.0e-12, dzmax = 1.e-10, dJ2, ob2, cq, Jold, LLold;
 	static int ngood, nplus, nminus, bad, isso, ncrit, igood, iter, iter2;
 	const double fzpol = 1.e-2;
-	static double mi, tst, isgood, goodpol[MAXM], Jpol[MAXM], dnn2;
-	static complex zpol[MAXM];
+	static double mi, tst, isgood, goodpol[MAXM], Jpol[MAXM], dnn2, Jacpol;
+	static complex zpol[MAXM], J1pol, J1cpol;
 	static _curve* Prov;
 	static _point* scan, * prin, * fifth, * left, * right, * center;
 
@@ -3978,35 +3980,37 @@ _curve* VBMicrolensing::NewImagesmultipoly(_theta* theta) {
 		zpol[i] = zr[i];
 		goodpol[i] = good[i];
 		Jpol[i] = Jacs[i];
-		if (good[i] > dlmax && good[i] < 1.e9) {
-			dnn2 = 1.e100;
-			for (int j = 0; j < n2 + 1; j++)
-				if (j != i) { tst = abs2(zr[j] - zr[i]); if (tst < dnn2) dnn2 = tst; }
-			dnn2 *= fzpol;
-			z = zo = zr[i];
-			zc = conj(z);
-			_MJacobians1
+		if (good[i] > dlmax) {
+			zo = zr[i];
+			LL = zaltc[i] - conj(zo);
+			J1cpol = J1c[i];
 			LLold = good[i];
-			Jold = Jacs[i];
+			z = zo + (conj(LL) - LL * J1cpol) / Jpol[i];
+			mi = abs2(z - zr[i]);
+			dnn2 = 1.e100;
+			for (int j = 0; j < n2 + 1 && mi <= dnn2; j++)
+				if (j != i) { tst = abs2(zr[j] - zr[i]) * fzpol; if (tst < dnn2) dnn2 = tst; }
 			for (iter = 0; iter < 20; iter++) {
-				delta = (conj(LL) - LL * J1c[i]) / Jacs[i];
-				z = zo + delta;
-				zc = conj(z);
-				_MJacobians1
+				if (abs2(z - zr[i]) > dnn2) break;
+				LL = yc + m[0] / z;
+				for (int j = 1; j < n; j++) LL = LL + m[j] / (z - a[j]);
+				LL = LL - conj(z);
 				tst = abs2(LL);
-				if (!(tst < LLold) || signbit(Jacs[i]) != signbit(Jold) || abs2(z - zr[i]) > dnn2) break;
+				if (!(tst < LLold)) break;
+				J1pol = m[0] / (z * z);
+				for (int j = 1; j < n; j++) J1pol = J1pol + m[j] / ((z - a[j]) * (z - a[j]));
+				J1cpol = conj(J1pol);
+				Jacpol = (1 - J1pol * J1cpol).re;
+				if (signbit(Jacpol) != signbit(Jpol[i])) break;
 				zo = z;
 				LLold = tst;
-				Jpol[i] = Jacs[i];
+				Jpol[i] = Jacpol;
+				z = zo + (conj(LL) - LL * J1cpol) / Jpol[i];
 			}
 			if (LLold < dlmax) {
 				zpol[i] = zo;
 				goodpol[i] = LLold;
 			}
-			else Jpol[i] = Jold;
-			z = zr[i];
-			zc = conj(z);
-			_MJacobians1
 		}
 	}
 	for (int i = n2; i >= 0; i--) {
