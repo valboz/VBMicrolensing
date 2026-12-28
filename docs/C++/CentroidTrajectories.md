@@ -6,7 +6,7 @@ All basic magnification functions illustrated in [Single Lenses](SingleLenses.md
 
 However, in order to exploit this information and calculate the centroid positions in the sky during a microlensing event, we need some additional information:
 
-1 - The source heliocentric proper motion in declination and right ascension in mas/yr.
+1 - The source barycentric proper motion in declination and right ascension in mas/yr.
 
 2 - The source parallax in mas.
 
