@@ -3808,7 +3808,9 @@ _curve* VBMicrolensing::NewImagespoly(_theta* theta) {
 	static complex  yc, z, zc, zo, delta, dy, dz, J2, J3, Jalt, Jaltc, JJalt2, LL, J1c2, dzita;
 	static double dlmax = 1.0e-12, dzmax = 1.e-10, dJ2, ob2, cq, Jold, LLold;
 	static int ngood, nplus, nminus, bad, isso, ncrit, igood, iter, iter2;
-	static double mi, tst, isgood;
+	const double fzpol = 1.e-2;
+	static double mi, tst, isgood, goodpol[MAXM], Jpol[MAXM], dnn2, Jacpol;
+	static complex zpol[MAXM], J1pol, J1cpol;
 	static _curve* Prov;
 	static _point* scan, * prin, * fifth, * left, * right, * center;
 
@@ -3828,22 +3830,59 @@ _curve* VBMicrolensing::NewImagespoly(_theta* theta) {
 	inc += tim1 - tim0;
 #endif
 
+	for (int i = n2; i >= 0; i--) findimagepoly(i);
+	for (int i = 0; i < n2 + 1; i++) {
+		zpol[i] = zr[i];
+		goodpol[i] = good[i];
+		Jpol[i] = Jacs[i];
+		if (good[i] > dlmax) {
+			zo = zr[i];
+			LL = zaltc[i] - conj(zo);
+			J1cpol = J1c[i];
+			LLold = good[i];
+			z = zo + (conj(LL) - LL * J1cpol) / Jpol[i];
+			mi = abs2(z - zr[i]);
+			dnn2 = 1.e100;
+			for (int j = 0; j < n2 + 1 && mi <= dnn2; j++)
+				if (j != i) { tst = abs2(zr[j] - zr[i]) * fzpol; if (tst < dnn2) dnn2 = tst; }
+			for (iter = 0; iter < 20; iter++) {
+				if (abs2(z - zr[i]) > dnn2) break;
+				LL = yc + m[0] / z;
+				for (int j = 1; j < n; j++) LL = LL + m[j] / (z - a[j]);
+				LL = LL - conj(z);
+				tst = abs2(LL);
+				if (!(tst < LLold)) break;
+				J1pol = m[0] / (z * z);
+				for (int j = 1; j < n; j++) J1pol = J1pol + m[j] / ((z - a[j]) * (z - a[j]));
+				J1cpol = conj(J1pol);
+				Jacpol = (1 - J1pol * J1cpol).re;
+				if (signbit(Jacpol) != signbit(Jpol[i])) break;
+				zo = z;
+				LLold = tst;
+				Jpol[i] = Jacpol;
+				z = zo + (conj(LL) - LL * J1cpol) / Jpol[i];
+			}
+			if (LLold < dlmax) {
+				zpol[i] = zo;
+				goodpol[i] = LLold;
+			}
+		}
+	}
 	for (int i = n2; i >= 0; i--) {
-		findimagepoly(i);
 		for (int j = n2; j > i; j--) {
-			if (good[j] < 1.e9 && abs2(zr[j] - zr[i]) < dzmax && signbit(Jacs[j]) == signbit(Jacs[i])) {
-				if (good[i] > good[j]) {
-					good[i] = 1.e100;
+			if (goodpol[j] < 1.e9 && abs2(zpol[j] - zpol[i]) < dzmax && signbit(Jpol[j]) == signbit(Jpol[i])) {
+				if (goodpol[i] > goodpol[j]) {
+					goodpol[i] = 1.e100;
 					break;
 				}
-				else good[j] = 1.e100;
+				else goodpol[j] = 1.e100;
 			}
 		}
 	}
 
 	for (int i = 0; i < n2 + 1; i++) {
 		int j = 0;
-		while (j < i && good[worst[j]] < good[i]) j++; // worst contains root indices in increasing order of badness
+		while (j < i && goodpol[worst[j]] < goodpol[i]) j++; // worst contains root indices in increasing order of badness
 		for (int k = i; k > j; k--) worst[k] = worst[k - 1];
 		worst[j] = i;
 	}
@@ -3852,20 +3891,32 @@ _curve* VBMicrolensing::NewImagespoly(_theta* theta) {
 	// Determine good roots
 	ngood = nplus = nminus = 0;
 	bad = 0;
-	isgood = good[worst[ngood]];
+	isgood = goodpol[worst[ngood]];
 	while (ngood < n2 + 1 && (nminus != nplus + n - 1 || isgood < dlmax || nplus == 0)) {
 		//		if (isgood < dlmax) {
-		if (Jacs[worst[ngood]] > 0) {
+		if (Jpol[worst[ngood]] > 0) {
 			nplus++;
 		}
 		else nminus++;
 		ngood++;
-		if (ngood < n2 + 1)	isgood = good[worst[ngood]];
+		if (ngood < n2 + 1)	isgood = goodpol[worst[ngood]];
 	}
 
+	if (theta->th >= 0 && (nminus != nplus + n - 1 || nplus == 0)) {
+		ngood = 0;
+	}
+	for (int ig = 0; ig < ngood; ig++) {
+		int i = worst[ig];
+		good[i] = goodpol[i];
+		if (!(zpol[i] == zr[i])) {
+			z = zpol[i];
+			zc = conj(z);
+			_MJacobians1
+		}
+	}
 	Prov = new _curve;
 	for (int i = 0; i < ngood; i++) {
-		z = zr[worst[i]];
+		z = zpol[worst[i]];
 		zc = conj(z);
 		Prov->append(z.re + s_offset->re, z.im + s_offset->im);
 		Prov->last->dJ = Jacs[worst[i]];
@@ -3906,7 +3957,9 @@ _curve* VBMicrolensing::NewImagesmultipoly(_theta* theta) {
 	static complex  yc, z, zc, zo, delta, dy, dz, J2, J3, Jalt, Jaltc, JJalt2, LL, J1c2, dzita;
 	static double dlmax = 1.0e-12, dzmax = 1.e-10, dJ2, ob2, cq, Jold, LLold;
 	static int ngood, nplus, nminus, bad, isso, ncrit, igood, iter, iter2;
-	static double mi, tst, isgood;
+	const double fzpol = 1.e-2;
+	static double mi, tst, isgood, goodpol[MAXM], Jpol[MAXM], dnn2, Jacpol;
+	static complex zpol[MAXM], J1pol, J1cpol;
 	static _curve* Prov;
 	static _point* scan, * prin, * fifth, * left, * right, * center;
 
@@ -3922,44 +3975,90 @@ _curve* VBMicrolensing::NewImagesmultipoly(_theta* theta) {
 
 	cmplx_roots_multigen(zr, coefs_mp, n2 + 1, false, true);
 
+	for (int i = n2; i >= 0; i--) findimagepoly(i);
+	for (int i = 0; i < n2 + 1; i++) {
+		zpol[i] = zr[i];
+		goodpol[i] = good[i];
+		Jpol[i] = Jacs[i];
+		if (good[i] > dlmax) {
+			zo = zr[i];
+			LL = zaltc[i] - conj(zo);
+			J1cpol = J1c[i];
+			LLold = good[i];
+			z = zo + (conj(LL) - LL * J1cpol) / Jpol[i];
+			mi = abs2(z - zr[i]);
+			dnn2 = 1.e100;
+			for (int j = 0; j < n2 + 1 && mi <= dnn2; j++)
+				if (j != i) { tst = abs2(zr[j] - zr[i]) * fzpol; if (tst < dnn2) dnn2 = tst; }
+			for (iter = 0; iter < 20; iter++) {
+				if (abs2(z - zr[i]) > dnn2) break;
+				LL = yc + m[0] / z;
+				for (int j = 1; j < n; j++) LL = LL + m[j] / (z - a[j]);
+				LL = LL - conj(z);
+				tst = abs2(LL);
+				if (!(tst < LLold)) break;
+				J1pol = m[0] / (z * z);
+				for (int j = 1; j < n; j++) J1pol = J1pol + m[j] / ((z - a[j]) * (z - a[j]));
+				J1cpol = conj(J1pol);
+				Jacpol = (1 - J1pol * J1cpol).re;
+				if (signbit(Jacpol) != signbit(Jpol[i])) break;
+				zo = z;
+				LLold = tst;
+				Jpol[i] = Jacpol;
+				z = zo + (conj(LL) - LL * J1cpol) / Jpol[i];
+			}
+			if (LLold < dlmax) {
+				zpol[i] = zo;
+				goodpol[i] = LLold;
+			}
+		}
+	}
 	for (int i = n2; i >= 0; i--) {
-		findimagepoly(i);
 		for (int j = n2; j > i; j--) {
-			if (good[j] < 1.e9 && abs2(zr[j] - zr[i]) < dzmax && signbit(Jacs[j]) == signbit(Jacs[i])) {
-				if (good[i] > good[j]) {
-					good[i] = 1.e100;
+			if (goodpol[j] < 1.e9 && abs2(zpol[j] - zpol[i]) < dzmax && signbit(Jpol[j]) == signbit(Jpol[i])) {
+				if (goodpol[i] > goodpol[j]) {
+					goodpol[i] = 1.e100;
 					break;
 				}
-				else good[j] = 1.e100;
+				else goodpol[j] = 1.e100;
 			}
 		}
 	}
 
 	for (int i = 0; i < n2 + 1; i++) {
 		int j = 0;
-		while (j < i && good[worst[j]] < good[i]) j++; // worst contains root indices in increasing order of badness
+		while (j < i && goodpol[worst[j]] < goodpol[i]) j++; // worst contains root indices in increasing order of badness
 		for (int k = i; k > j; k--) worst[k] = worst[k - 1];
 		worst[j] = i;
 	}
 	// Determine good roots
 	ngood = nplus = nminus = 0;
 	bad = 0;
-	isgood = good[worst[ngood]];
+	isgood = goodpol[worst[ngood]];
 	while (ngood < n2 + 1 && (nminus != nplus + n - 1 || isgood < dlmax || nplus == 0)) {
 		//		if (isgood < dlmax) {
-		if (Jacs[worst[ngood]] > 0) {
+		if (Jpol[worst[ngood]] > 0) {
 			nplus++;
 		}
 		else nminus++;
 		ngood++;
-		if (ngood < n2 + 1)	isgood = good[worst[ngood]];
+		if (ngood < n2 + 1)	isgood = goodpol[worst[ngood]];
 	}
 	if (theta->th >= 0 && (nminus != nplus + n - 1 || nplus == 0)) {
 		ngood = 0;
 	}
+	for (int ig = 0; ig < ngood; ig++) {
+		int i = worst[ig];
+		good[i] = goodpol[i];
+		if (!(zpol[i] == zr[i])) {
+			z = zpol[i];
+			zc = conj(z);
+			_MJacobians1
+		}
+	}
 	Prov = new _curve;
 	for (int i = 0; i < ngood; i++) {
-		z = zr[worst[i]];
+		z = zpol[worst[i]];
 		zc = conj(z);
 		Prov->append(z.re + s_offset->re, z.im + s_offset->im);
 		Prov->last->dJ = Jacs[worst[i]];
