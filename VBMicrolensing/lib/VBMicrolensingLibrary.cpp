@@ -5846,14 +5846,15 @@ void VBMicrolensing::BinSourceLightCurve(double* pr, double* ts, double* mags, d
 
 
 void VBMicrolensing::BinSourceLightCurveParallax(double* pr, double* ts, double* mags, double* y1s, double* y2s, int np) {
-	double u1 = pr[2], u2 = pr[3], t01 = pr[4], t02 = pr[5], tE_inv = exp(-pr[0]), FR = exp(pr[1]), tn, u, u0, pai1 = pr[6], pai2 = pr[7], w1 = pr[8], w2 = pr[9], w3 = pr[10];
-	t0old = 0;
+	double u1 = pr[2], u2 = pr[3], t01 = pr[4], t02 = pr[5], tE_inv = exp(-pr[0]), FR = exp(pr[1]), tn, u, u0, pai1 = pr[6], pai2 = pr[7];
+	t0 = t01; // t0_par = t01 unless t0_par_fixed is set
+	t0old = t0parold = 1.e200;
 	parallaxextrapolation = 0;
 
 	for (int i = 0; i < np; i++) {
 		ComputeParallax(ts[i], t0);
 
-		tn = (ts[i] + lighttravel - t01) * tE_inv + pai1 * Et[0] + pai2 * Et[1];
+		tn = (ts[i] + lighttravel - t01 - lighttravel0) * tE_inv + pai1 * Et[0] + pai2 * Et[1];
 		u0 = u1 + pai1 * Et[1] - pai2 * Et[0];
 		u = tn * tn + u0 * u0;
 
@@ -5861,7 +5862,7 @@ void VBMicrolensing::BinSourceLightCurveParallax(double* pr, double* ts, double*
 		y2s[i] = -u0;
 		mags[i] = (u + 2) / sqrt(u * (u + 4));
 
-		tn = (ts[i] + lighttravel - t02) * tE_inv + pai1 * Et[0] + pai2 * Et[1];
+		tn = (ts[i] + lighttravel - t02 - lighttravel0) * tE_inv + pai1 * Et[0] + pai2 * Et[1];
 		u0 = u2 + pai1 * Et[1] - pai2 * Et[0];
 		u = tn * tn + u0 * u0;
 
@@ -5878,7 +5879,7 @@ void VBMicrolensing::BinSourceLightCurveXallarap(double* pr, double* ts, double*
 	double th, Cth, Sth;
 	double s, s_true, w, phi0, inc, phi, Cinc, Sinc, Cphi, Sphi, Cphi0, Sphi0, COm, SOm;
 	double w13, w123, den, den0, du0, dt0;
-	t0old = 0;
+	t0old = t0parold = 1.e200;
 	parallaxextrapolation = 0;
 
 
@@ -6025,12 +6026,9 @@ void VBMicrolensing::BinSourceSingleLensXallarap(double* pr, double* ts, double*
 
 
 
-	t0_par = pr[1];
-
-
 	for (int i = 0; i < np; i++) {
 
-		phit = omega * (ts[i] - t0_par);
+		phit = omega * (ts[i] - t0);
 
 		disp[0] = cos(inc) * (-cos(phi) + cos(phi + phit) + phit * sin(phi));
 
@@ -6144,9 +6142,9 @@ void VBMicrolensing::LightCurve(double* pr, double* ts, double* mags, double* y1
 		y1s[i] = -tn;
 		y2s[i] = 0.;
 		mindi = 1.e100;
-		for (int i = 0; i < n; i++) {
-			di = fabs(y1s[i] - a[i].re) + fabs(y2s[i] - a[i].im);
-			di /= sqrt(m[i]);
+		for (int j = 0; j < n; j++) {
+			di = fabs(y1s[i] - s_offset->re - a[j].re) + fabs(y2s[i] - s_offset->im - a[j].im);
+			di /= sqrt(m[j]);
 			if (di < mindi) mindi = di;
 		}
 		if (mindi >= 10.) {
@@ -6759,35 +6757,54 @@ void VBMicrolensing::SetObjectCoordinates(char* modelfile, char* sateltabledir) 
 }
 
 void VBMicrolensing::SetObjectCoordinates(char* CoordinateString) {
-	double RA, Dec, hr, mn, sc, deg, pr, ssc, sp, r;
+	double RA, Dec, hr, mn, sc, deg, pr, ssc;
 
 	hr = mn = sc = deg = pr = ssc = -1.e100;
 	sscanf(CoordinateString, "%lf:%lf:%lf %lf:%lf:%lf", &hr, &mn, &sc, &deg, &pr, &ssc);
 	if (hr >= 0 && hr < 24 && mn >= 0 && mn < 60 && sc >= 0 && sc < 60 && deg >= -90 && deg <= 90 && pr >= 0 && pr < 60 && ssc >= 0 && ssc < 60) {
 		RA = (hr + mn / 60 + sc / 3600) * M_PI / 12;
 		Dec = (fabs(deg) + pr / 60 + ssc / 3600) * M_PI / 180;
-		if (deg < 0) Dec = -Dec;
+		if (signbit(deg)) Dec = -Dec; // also for -00:mm:ss
 
 		for (int i = 0; i < 3; i++) {
 			Obj[i] = (cos(RA) * cos(Dec) * Eq2000[i] + sin(RA) * cos(Dec) * Quad2000[i] + sin(Dec) * North2000[i]);
 			//rad[i] = Eq2000[i];
 			//tang[i] = North2000[i];
 		}
-		sp = 0;
-		for (int i = 0; i < 3; i++) sp += North2000[i] * Obj[i];
-		for (int i = 0; i < 3; i++) rad[i] = -North2000[i] + sp * Obj[i];
-
-		r = sqrt(rad[0] * rad[0] + rad[1] * rad[1] + rad[2] * rad[2]); // Celestial South projected orthogonal to LOS
-		rad[0] /= r;
-		rad[1] /= r;
-		rad[2] /= r;
-		tang[0] = rad[1] * Obj[2] - rad[2] * Obj[1]; // Celestial West projected orthogonal to LOS
-		tang[1] = rad[2] * Obj[0] - rad[0] * Obj[2];
-		tang[2] = rad[0] * Obj[1] - rad[1] * Obj[0];
+		SetSouthWestFrame();
+		t0old = t0parold = 1.e200; // Quantities stored at t0 and t0_par refer to the previous coordinates
 
 		coordinates_set = true;
 	}
 	else coordinates_set = false;
+}
+
+// Projects the celestial South and West directions orthogonally to the line of sight
+void VBMicrolensing::SetSouthWestFrame() {
+	double sp = 0, r;
+	for (int i = 0; i < 3; i++) sp += North2000[i] * Obj[i];
+	for (int i = 0; i < 3; i++) rad[i] = -North2000[i] + sp * Obj[i];
+
+	r = sqrt(rad[0] * rad[0] + rad[1] * rad[1] + rad[2] * rad[2]); // Celestial South projected orthogonal to LOS
+	rad[0] /= r;
+	rad[1] /= r;
+	rad[2] /= r;
+	tang[0] = rad[1] * Obj[2] - rad[2] * Obj[1]; // Celestial West projected orthogonal to LOS
+	tang[1] = rad[2] * Obj[0] - rad[0] * Obj[2];
+	tang[2] = rad[0] * Obj[1] - rad[1] * Obj[0];
+}
+
+// Selects the components of the parallax vector: 1 for North-East (default),
+// 0 for parallel/perpendicular to the Earth acceleration at t0_par
+void VBMicrolensing::SetParallaxSystem(int system) {
+	if (system == parallaxsystem) return;
+	parallaxsystem = system;
+	if (coordinates_set && parallaxsystem == 1) SetSouthWestFrame(); // ComputeParallax overwrites rad and tang only for parallaxsystem 0
+	t0old = t0parold = 1.e200; // Quantities stored at t0 and t0_par refer to the previous system
+}
+
+int VBMicrolensing::GetParallaxSystem() {
+	return parallaxsystem;
 }
 
 bool VBMicrolensing::AreCoordinatesSet() {
@@ -6926,9 +6943,10 @@ void VBMicrolensing::ComputeParallax(double t, double t0) {
 			lighttravel0 = lighttravel0par;
 		}
 		else {
-			lighttravel0 = 0; //Only non-zero for t in JD
-			if (!t_in_BJD && t0 != t0old) {
+			if (t_in_BJD) lighttravel0 = 0; //Only non-zero for t in JD
+			else if (t0 != t0old) {
 				t0old = t0;
+				lighttravel0 = 0;
 				ty = (t0 - startEar) / stepEar;
 				ic = (int)floor(ty);
 				ty -= ic;
@@ -7070,9 +7088,10 @@ void VBMicrolensing::ComputeParallax(double t, double t0) {
 			lighttravel0 = lighttravel0par;
 		}
 		else {
-			lighttravel0 = 0; //Only non-zero for t in JD
-			if (!t_in_BJD && t0 != t0old) {
+			if (t_in_BJD) lighttravel0 = 0; //Only non-zero for t in JD
+			else if (t0 != t0old) {
 				t0old = t0;
+				lighttravel0 = 0;
 				ty = (t0 - 1545) / 36525.0;
 
 				a = a0 + adot * ty;

@@ -37,8 +37,11 @@ PYBIND11_MODULE(VBMicrolensing, m) {
         "True for parallax calculation with ephemeris, False for parallax calculation with Kepler equation");
     vbm.def_readwrite("parallaxextrapolation", &VBMicrolensing::parallaxextrapolation,
         "If non-zero, extrapolation has been used because the input time is outside the lookup tables");
-    vbm.def_readwrite("parallaxsystem", &VBMicrolensing::parallaxsystem,
-        "0 for parallel-perpendicular, 1 for North-Eeast.");
+    vbm.def_property("parallaxsystem", &VBMicrolensing::GetParallaxSystem, &VBMicrolensing::SetParallaxSystem,
+        "0 for parallel-perpendicular, 1 for North-East. Setting it calls SetParallaxSystem.");
+    vbm.def("SetParallaxSystem", &VBMicrolensing::SetParallaxSystem,
+        py::arg("system"),
+        "Selects the parallax components: 0 for parallel-perpendicular, 1 for North-East (default).");
     vbm.def_readwrite("t0_par_fixed", &VBMicrolensing::t0_par_fixed,
         "Set to 1 if you want to specify a constant t_{0,par}.");
     vbm.def_readwrite("t0_par", &VBMicrolensing::t0_par,
@@ -985,7 +988,7 @@ PYBIND11_MODULE(VBMicrolensing, m) {
             std::vector<double> y2s2(times.size());
             std::vector<double> seps(times.size());
             self.astrometry = true;
-            self.parallaxsystem = 1;
+            self.SetParallaxSystem(1);
             self.BinSourceBinLensLightCurve(params.data(), times.data(), mags.data(),
                 y1s1.data(), y2s1.data(), y1s2.data(), y2s2.data(), seps.data(), times.size());
             std::vector< std::vector<double> > results{ mags, y1s1,y2s1,y1s2,y2s2,seps };
@@ -1332,7 +1335,7 @@ PYBIND11_MODULE(VBMicrolensing, m) {
             std::vector<double> y1s(times.size());
             std::vector<double> y2s(times.size());
             self.astrometry = true;
-            self.parallaxsystem = 1;
+            self.SetParallaxSystem(1);
             self.ESPLAstroLightCurve(params.data(), times.data(), mags.data(), c1s.data(), c2s.data(), c1l.data(), c2l.data(),
                 y1s.data(), y2s.data(), times.size());
             std::vector< std::vector<double> > results{ mags, c1s, c2s, c1l, c2l,y1s,y2s };
@@ -1385,7 +1388,7 @@ PYBIND11_MODULE(VBMicrolensing, m) {
             std::vector<double> y1s(times.size());
             std::vector<double> y2s(times.size());
             self.astrometry = true;
-            self.parallaxsystem = 1;
+            self.SetParallaxSystem(1);
             self.BinaryAstroLightCurve(params.data(), times.data(), mags.data(), c1s.data(), c2s.data(), c1l.data(), c2l.data(),
                 y1s.data(), y2s.data(), times.size());
             std::vector< std::vector<double> > results{ mags, c1s, c2s, c1l, c2l,y1s,y2s };
@@ -1438,7 +1441,7 @@ PYBIND11_MODULE(VBMicrolensing, m) {
             std::vector<double> y2s(times.size());
             std::vector<double> seps(times.size());
             self.astrometry = true;
-            self.parallaxsystem = 1;
+            self.SetParallaxSystem(1);
             self.BinaryAstroLightCurveOrbital(params.data(), times.data(), mags.data(), c1s.data(), c2s.data(), c1l.data(), c2l.data(),
                 y1s.data(), y2s.data(), seps.data(), times.size());
             std::vector< std::vector<double> > results{ mags, c1s, c2s, c1l, c2l,y1s,y2s, seps };
@@ -1492,7 +1495,7 @@ PYBIND11_MODULE(VBMicrolensing, m) {
             std::vector<double> y2s(times.size());
             std::vector<double> seps(times.size());
             self.astrometry = true;
-            self.parallaxsystem = 1;
+            self.SetParallaxSystem(1);
             self.BinaryAstroLightCurveKepler(params.data(), times.data(), mags.data(), c1s.data(), c2s.data(), c1l.data(), c2l.data(),
                 y1s.data(), y2s.data(), seps.data(), times.size());
             std::vector< std::vector<double> > results{ mags, c1s, c2s, c1l, c2l,y1s,y2s, seps };
@@ -1549,7 +1552,7 @@ PYBIND11_MODULE(VBMicrolensing, m) {
             std::vector<double> y1s2(times.size());
             std::vector<double> y2s2(times.size());
             self.astrometry = true;
-            self.parallaxsystem = 1;
+            self.SetParallaxSystem(1);
             self.BinSourceAstroLightCurveXallarap(params.data(), times.data(), mags.data(), c1s.data(), c2s.data(), c1l.data(), c2l.data(),
                 y1s1.data(), y2s1.data(), y1s2.data(), y2s2.data(), times.size());
             std::vector< std::vector<double> > results{ mags, c1s, c2s, c1l, c2l,y1s1,y2s1,y1s2,y2s2 };
@@ -1607,7 +1610,7 @@ PYBIND11_MODULE(VBMicrolensing, m) {
             std::vector<double> y2s2(times.size());
             std::vector<double> seps(times.size());
             self.astrometry = true;
-            self.parallaxsystem = 1;
+            self.SetParallaxSystem(1);
             self.BinSourceBinLensAstroLightCurve(params.data(), times.data(), mags.data(), c1s.data(), c2s.data(), c1l.data(), c2l.data(),
                 y1s1.data(), y2s1.data(), y1s2.data(), y2s2.data(), seps.data(), times.size());
             std::vector< std::vector<double> > results{ mags, c1s, c2s, c1l, c2l,y1s1,y2s1,y1s2,y2s2,seps };
@@ -1666,7 +1669,7 @@ PYBIND11_MODULE(VBMicrolensing, m) {
             std::vector<double> y1s(times.size());
             std::vector<double> y2s(times.size());
             self.astrometry = true;
-            self.parallaxsystem = 1;
+            self.SetParallaxSystem(1);
             self.TripleAstroLightCurve(params.data(), times.data(), mags.data(), c1s.data(), c2s.data(), c1l.data(), c2l.data(),
                 y1s.data(), y2s.data(), times.size());
             std::vector< std::vector<double> > results{ mags, c1s, c2s, c1l, c2l,y1s,y2s };
@@ -1722,7 +1725,7 @@ PYBIND11_MODULE(VBMicrolensing, m) {
             std::vector<double> seps2(times.size());
             std::vector<double> psis(times.size());
             self.astrometry = true;
-            self.parallaxsystem = 1;
+            self.SetParallaxSystem(1);
             self.TripleAstroLightCurveOrbital(params.data(), times.data(), mags.data(), c1s.data(), c2s.data(), c1l.data(), c2l.data(),
                 y1s.data(), y2s.data(), seps.data(), seps2.data(), psis.data(), times.size());
             std::vector< std::vector<double> > results{ mags, c1s, c2s, c1l, c2l,y1s,y2s, seps, seps2, psis };

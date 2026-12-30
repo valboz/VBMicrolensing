@@ -126,7 +126,7 @@ The satellite tables give the position of the spacecraft relative to the Earth a
 
 ## Parallax system
 
-By default, the parallax components are expressed in the North-East system $(\pi_{E_,N},\pi_{E,E})$. An alternative possibility is to express the parallax vector in the parallel/orthogonal components to the Earth acceleration direction $(\pi_{E,\parallel},\pi_{E,\perp})$. In VBMicrolensing you have both possibilities by setting `VBM.parallaxsystem` to 1 or 0 respectively. The default value is 1, corresponding to the North-East system.
+By default, the parallax components are expressed in the North-East system $(\pi_{E_,N},\pi_{E,E})$. An alternative possibility is to express the parallax vector in the parallel/orthogonal components to the Earth acceleration direction $(\pi_{E,\parallel},\pi_{E,\perp})$. In VBMicrolensing you have both possibilities by calling `VBM.SetParallaxSystem(1)` or `VBM.SetParallaxSystem(0)` respectively. The default value is 1, corresponding to the North-East system, and `VBM.GetParallaxSystem()` returns the current choice.
 
 ## Reference time for parallax $t_{0,par}$
 

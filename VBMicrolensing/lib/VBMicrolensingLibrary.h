@@ -111,6 +111,7 @@ class VBMicrolensing
 
 	void ComputeCentroids(double* pr, double t, double* c1s, double* c2s, double* c1l, double* c2l);
 	void ComputeParallax(double, double);
+	void SetSouthWestFrame();
 	void SatellitePosition(double t, double* Sat); // offset of the current satellite from the Earth at time t, in the basis of the ephemeris tables
 	double du_par(double t);
 	double LDprofile(double r);
@@ -165,7 +166,9 @@ public:
 	[[deprecated("use SetRefEphemerisFile")]] static void SetSuntablefile(char* instring) { SetRefEphemerisFile(instring); }
 	double Tol, RelTol, a1, a2, corrquad, corrquad2, safedist;
 	double mass_radius_exponent, mass_luminosity_exponent, lens_mass_luminosity_exponent;
-	int satellite, parallaxsystem, t0_par_fixed, nsat;
+	int satellite, t0_par_fixed, nsat;
+	void SetParallaxSystem(int system); // 1 for North-East (default), 0 for parallel/perpendicular
+	int GetParallaxSystem();
 	double t0_par;
 	void t0_from_t0_par(double t0, double tE, double u0, double pai1, double pai2);
 	double t0_out, u0_out, alpha_out, pai1_out, pai2_out, tE_out;
@@ -307,6 +310,7 @@ public:
 private: // Must be declared here at the end
 	LDprofiles curLDprofile;
 	Method SelectedMethod;
+	int parallaxsystem; // Changed only through SetParallaxSystem, which updates the frame
 
 };
 
