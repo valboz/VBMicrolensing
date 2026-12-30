@@ -4984,8 +4984,8 @@ void VBMicrolensing::PSPLAstroLightCurve(double* pr, double* ts, double* mags, d
 		y2s[i] = -u1;
 		mags[i] = PSPLMag(u);
 		if (astrometry) {
-			c1s[i] = astrox1 * y1s[i] / u;
-			c2s[i] = astrox1 * y2s[i] / u;
+			c1s[i] = (u > 0) ? astrox1 * y1s[i] / u : 0;
+			c2s[i] = (u > 0) ? astrox1 * y2s[i] / u : 0;
 			ComputeCentroids(pr, ts[i], &c1s[i], &c2s[i], &c1l[i], &c2l[i]);
 		}
 	}
@@ -5016,8 +5016,8 @@ void VBMicrolensing::ESPLAstroLightCurve(double* pr, double* ts, double* mags, d
 		y2s[i] = -u1;
 		mags[i] = ESPLMag2(u, rho);
 		if (astrometry) {
-			c1s[i] = astrox1 * y1s[i] / u;
-			c2s[i] = astrox1 * y2s[i] / u;
+			c1s[i] = (u > 0) ? astrox1 * y1s[i] / u : 0;
+			c2s[i] = (u > 0) ? astrox1 * y2s[i] / u : 0;
 			ComputeCentroids(pr, ts[i], &c1s[i], &c2s[i], &c1l[i], &c2l[i]);
 		}
 	}
@@ -5118,8 +5118,8 @@ void VBMicrolensing::BinaryAstroLightCurveOrbital(double* pr, double* ts, double
 			c2s[i] = astrox2;
 			ComputeCentroids(pr, ts[i], &c1s[i], &c2s[i], &c1l[i], &c2l[i]);
 			FR = (turn_off_secondary_lens) ? 0 : pow(q, lens_mass_luminosity_exponent); // Flux ratio between the two lenses
-			c1l[i] += (-q + FR) * s * thetaE / (1 + q) * cos(PosAng) / (1 + FR); // Flux center of the two lenses from barycenter
-			c2l[i] += (-q + FR) * s * thetaE / (1 + q) * sin(PosAng) / (1 + FR);
+			c1l[i] += (-q + FR) * seps[i] * thetaE / (1 + q) * cos(PosAng) / (1 + FR); // Flux center of the two lenses from barycenter
+			c2l[i] += (-q + FR) * seps[i] * thetaE / (1 + q) * sin(PosAng) / (1 + FR);
 		}
 	}
 }
@@ -5219,8 +5219,8 @@ void VBMicrolensing::BinaryAstroLightCurveKepler(double* pr, double* ts, double*
 			c2s[i] = astrox2;
 			ComputeCentroids(pr, ts[i], &c1s[i], &c2s[i], &c1l[i], &c2l[i]);
 			FR = (turn_off_secondary_lens) ? 0 : pow(q, lens_mass_luminosity_exponent); // Flux ratio between the two lenses
-			c1l[i] += (-q + FR) * s * thetaE / (1 + q) * cos(PosAng) / (1 + FR); // Flux center of the two lenses from barycenter
-			c2l[i] += (-q + FR) * s * thetaE / (1 + q) * sin(PosAng) / (1 + FR);
+			c1l[i] += (-q + FR) * seps[i] * thetaE / (1 + q) * cos(PosAng) / (1 + FR); // Flux center of the two lenses from barycenter
+			c2l[i] += (-q + FR) * seps[i] * thetaE / (1 + q) * sin(PosAng) / (1 + FR);
 		}
 
 	}
@@ -5230,7 +5230,7 @@ void VBMicrolensing::BinSourceAstroLightCurveXallarap(double* pr, double* ts, do
 
 	tE_inv = exp(-pr[0]);
 	double w[3] = { pr[9] + 1.01e-15, pr[10] + 1.01e-15, pr[11] + 1.01e-15 };
-	double t01 = pr[4], t02 = pr[5] + w[0] * (pr[5] - pr[4]) / tE_inv, u1 = pr[2], u2 = pr[3] + w[1] * (pr[4] - pr[5]), FR = exp(pr[1]), rho2, tn, u, utot, xt, xu;
+	double t01 = pr[4], t02 = pr[5] + w[0] * (pr[5] - pr[4]) / tE_inv, u1 = pr[2], u2 = pr[3] + w[1] * (pr[4] - pr[5]), FR = exp(pr[1]), rho2, tn, u, utot, xt, xu, mag1, mag2;
 	double s[3] = { (t01 - t02) * tE_inv,u2 - u1,0 };
 	double L[3], Om[3], Y[3], norm, normOm, s3D, wtot, qs;
 	double u0B, t0B, vuB, vt0B, s1, s2, uB, tnB, paitB, paiuB;
@@ -5324,8 +5324,8 @@ void VBMicrolensing::BinSourceAstroLightCurveXallarap(double* pr, double* ts, do
 		y2s[i] = -u;
 		mags[i] = ESPLMag2(utot, rho);
 		if (astrometry) {
-			c1s[i] = astrox1 * y1s[i] / utot;
-			c2s[i] = astrox1 * y2s[i] / utot;
+			c1s[i] = (utot > 0) ? astrox1 * y1s[i] / utot : 0;
+			c2s[i] = (utot > 0) ? astrox1 * y2s[i] / utot : 0;
 		}
 		// Position of source 2
 		tn = tnB + xt * s2;
@@ -5336,16 +5336,17 @@ void VBMicrolensing::BinSourceAstroLightCurveXallarap(double* pr, double* ts, do
 		if (!turn_off_secondary_source) {
 			rho2 = rho * exp(pr[1] * mass_radius_exponent / mass_luminosity_exponent);
 			// Combine magnifications
-			mags[i] += FR * ESPLMag2(utot, rho2);
-			mags[i] /= (1 + FR);
+			mag1 = mags[i];
+			mag2 = FR * ESPLMag2(utot, rho2);
+			mags[i] = (mag1 + mag2) / (1 + FR);
 		}
 
 		if (astrometry) {
 			if (!turn_off_secondary_source) {
-				c1s[i] += FR * astrox1 * y1s2[i] / utot;
-				c2s[i] += FR * astrox1 * y2s2[i] / utot;
-				c1s[i] /= (1 + FR);
-				c2s[i] /= (1 + FR);
+				// The centroid is weighted by the magnified fluxes of the two sources
+				if (utot > 0) astrox1 /= utot; // centroid is on the lens for utot = 0
+				c1s[i] = (mag1 * c1s[i] + mag2 * astrox1 * y1s2[i]) / (mag1 + mag2);
+				c2s[i] = (mag1 * c2s[i] + mag2 * astrox1 * y2s2[i]) / (mag1 + mag2);
 			}
 			ComputeCentroids(pr, ts[i], &c1s[i], &c2s[i], &c1l[i], &c2l[i]);
 		}
@@ -5360,7 +5361,7 @@ void VBMicrolensing::BinSourceBinLensAstroLightCurve(double* pr, double* ts, dou
 	tE_inv = exp(-pr[5]);
 
 	double ws[3] = { pr[15] + 1.01e-15, pr[16] + 1.01e-15, pr[17] + 1.01e-15 };
-	double t01 = pr[6], t02 = pr[13] + ws[0] * (pr[13] - pr[6]) / tE_inv, u1 = pr[2], u2 = pr[12] + ws[1] * (pr[6] - pr[13]), FR = exp(pr[14]), rho2, xt, xu;
+	double t01 = pr[6], t02 = pr[13] + ws[0] * (pr[13] - pr[6]) / tE_inv, u1 = pr[2], u2 = pr[12] + ws[1] * (pr[6] - pr[13]), FR = exp(pr[14]), rho2, xt, xu, mag1, mag2;
 	double ss[3] = { (t01 - t02) * tE_inv,u2 - u1,0 };
 	double L[3], Om[3], Y[3], norm, normOm, s3D, wstot, qs, phis0;
 	double u0B, t0B, vuB, vt0B, s1, s2, uB, tnB, paitB, paiuB, alphas;
@@ -5508,37 +5509,44 @@ void VBMicrolensing::BinSourceBinLensAstroLightCurve(double* pr, double* ts, dou
 		y2s2[i] = (-Cphi * (u * COm + tn * SOm) - Cinc * Sphi * (tn * COm - u * SOm)) / den;
 
 		if (!turn_off_secondary_source) {
-			rho2 = rho * exp(pr[1] * mass_radius_exponent / mass_luminosity_exponent);
+			rho2 = rho * exp(pr[14] * mass_radius_exponent / mass_luminosity_exponent);
 			// Combine magnifications
-			mags[i] += FR * BinaryMag2(seps[i], q, y1s2[i], y2s2[i], rho2);
-			mags[i] /= (1 + FR);
+			mag1 = mags[i];
+			mag2 = FR * BinaryMag2(seps[i], q, y1s2[i], y2s2[i], rho2);
+			mags[i] = (mag1 + mag2) / (1 + FR);
 		}
 		if (astrometry) {
 			if (!turn_off_secondary_source) {
-				c1s[i] += FR * astrox1;
-				c2s[i] += FR * astrox2;
-				c1s[i] /= (1 + FR);
-				c2s[i] /= (1 + FR);
+				// The centroid is weighted by the magnified fluxes of the two sources
+				c1s[i] = (mag1 * c1s[i] + mag2 * astrox1) / (mag1 + mag2);
+				c2s[i] = (mag1 * c2s[i] + mag2 * astrox2) / (mag1 + mag2);
 			}
 			dPosAng = -atan2(Cinc * Sphi, Cphi) + pphi0;
 			ComputeCentroids(pr, ts[i], &c1s[i], &c2s[i], &c1l[i], &c2l[i]);
 			FRl = (turn_off_secondary_lens) ? 0 : pow(q, lens_mass_luminosity_exponent); // Flux ratio between the two lenses
-			c1l[i] += (-q + FRl) * s * thetaE / (1 + q) * cos(PosAng) / (1 + FRl); // Flux center of the two lenses from barycenter
-			c2l[i] += (-q + FRl) * s * thetaE / (1 + q) * sin(PosAng) / (1 + FRl);
+			c1l[i] += (-q + FRl) * seps[i] * thetaE / (1 + q) * cos(PosAng) / (1 + FRl); // Flux center of the two lenses from barycenter
+			c2l[i] += (-q + FRl) * seps[i] * thetaE / (1 + q) * sin(PosAng) / (1 + FRl);
 		}
 	}
 }
 
 
 void VBMicrolensing::TripleAstroLightCurve(double* pr, double* ts, double* mags, double* c1s, double* c2s, double* c1l, double* c2l, double* y1s, double* y2s, int np) {
-	double rho = exp(pr[4]), tn, tE_inv = exp(-pr[5]), u, u0 = pr[2], t0 = pr[6], pai1 = pr[10], pai2 = pr[11];
+	double rho = exp(pr[4]), tn, u; // rho must stay local: MultiMag0 and MultiMag overwrite the member
 	double q[3] = { 1, exp(pr[1]),exp(pr[8]) };
 	double FR[3];
 	double FRtot;
-	complex s[3];
+	complex s[3], cl;
 	double salpha = sin(pr[3]), calpha = cos(pr[3]), sbeta = sin(pr[9]), cbeta = cos(pr[9]);
+	u0 = pr[2];
+	t0 = pr[6];
+	tE_inv = exp(-pr[5]);
+	pai1 = pr[10];
+	pai2 = pr[11];
+	alpha = pr[3];
 	iastro = 12;
 	dPosAng = 0;
+	t0old = t0parold = 1.e200;
 	parallaxextrapolation = 0;
 
 	s[0] = exp(pr[0]) / (q[0] + q[1]);
@@ -5548,8 +5556,8 @@ void VBMicrolensing::TripleAstroLightCurve(double* pr, double* ts, double* mags,
 	//	_sols *Images; double Mag; // For debugging
 	if (astrometry) {
 		FR[0] = 1;
-		FR[1] = (turn_off_secondary_lens) ? 0 : exp(pr[1] * mass_luminosity_exponent);
-		FR[2] = exp(pr[8] * mass_luminosity_exponent);
+		FR[1] = (turn_off_secondary_lens) ? 0 : exp(pr[1] * lens_mass_luminosity_exponent);
+		FR[2] = exp(pr[8] * lens_mass_luminosity_exponent);
 		FRtot = FR[0] + FR[1] + FR[2];
 	}
 
@@ -5578,8 +5586,9 @@ void VBMicrolensing::TripleAstroLightCurve(double* pr, double* ts, double* mags,
 			c1s[i] = astrox1;
 			c2s[i] = astrox2;
 			ComputeCentroids(pr, ts[i], &c1s[i], &c2s[i], &c1l[i], &c2l[i]);
-			c1l[i] += (s[0].re * FR[0] + s[1].re * FR[1] + s[2].re * FR[2]) * cos(PosAng) / FRtot; // Flux center of the three lenses from origin
-			c2l[i] += (s[0].im * FR[0] + s[1].im * FR[1] + s[2].im * FR[2]) * sin(PosAng) / FRtot;
+			cl = (s[0] * FR[0] + s[1] * FR[1] + s[2] * FR[2]) * (thetaE / FRtot); // Flux center of the three lenses from origin
+			c1l[i] += cl.re * cos(PosAng) - cl.im * sin(PosAng);
+			c2l[i] += cl.re * sin(PosAng) + cl.im * cos(PosAng);
 		}
 
 	}
@@ -5587,15 +5596,21 @@ void VBMicrolensing::TripleAstroLightCurve(double* pr, double* ts, double* mags,
 
 
 void VBMicrolensing::TripleAstroLightCurveOrbital(double* pr, double* ts, double* mags, double* c1s, double* c2s, double* c1l, double* c2l, double* y1s, double* y2s, double* seps, double* seps2, double* psis, int np) {
-	double s1 = exp(pr[0]), rho = exp(pr[4]), tn, tE_inv = exp(-pr[5]), u, u0 = pr[2], t0 = pr[6], pai1 = pr[10], pai2 = pr[11], w1 = pr[12], w2 = pr[13], w3 = pr[14];
+	double s1 = exp(pr[0]), rho = exp(pr[4]), tn, u, w1 = pr[12], w2 = pr[13], w3 = pr[14];
 	double q[3] = { 1, exp(pr[1]),exp(pr[8]) }, s2 = exp(pr[7]);
 	double FR[3];
 	double FRtot;
-	complex s[3];
+	complex s[3], cl;
 	double salpha = sin(pr[3]), calpha = cos(pr[3]), sbeta = sin(pr[9]), cbeta = cos(pr[9]);
 	double w, phi0, inc, phi, Cinc, Sinc, Cphi, Sphi, Cphi0, Sphi0, pphi0, COm, SOm, s_true, pphi;
 	double w13, w123, den, den0;
 	double pphi0_2, phi0_2, s2_true, den0_2, Cphi0_2, Sphi0_2, w_2, phi_2, Cphi_2, Sphi_2, den_2, pphi_2;
+	u0 = pr[2];
+	t0 = pr[6];
+	tE_inv = exp(-pr[5]);
+	pai1 = pr[10];
+	pai2 = pr[11];
+	alpha = pr[3];
 	iastro = 15;
 	//	dPosAng = 0;
 	t0old = t0parold = 1.e200;
@@ -5603,8 +5618,8 @@ void VBMicrolensing::TripleAstroLightCurveOrbital(double* pr, double* ts, double
 
 	if (astrometry) {
 		FR[0] = 1;
-		FR[1] = (turn_off_secondary_lens) ? 0 : exp(pr[1] * mass_luminosity_exponent);
-		FR[2] = exp(pr[8] * mass_luminosity_exponent);
+		FR[1] = (turn_off_secondary_lens) ? 0 : exp(pr[1] * lens_mass_luminosity_exponent);
+		FR[2] = exp(pr[8] * lens_mass_luminosity_exponent);
 		FRtot = FR[0] + FR[1] + FR[2];
 	}
 
@@ -5691,8 +5706,9 @@ void VBMicrolensing::TripleAstroLightCurveOrbital(double* pr, double* ts, double
 			c1s[i] = astrox1;
 			c2s[i] = astrox2;
 			ComputeCentroids(pr, ts[i], &c1s[i], &c2s[i], &c1l[i], &c2l[i]);
-			c1l[i] += (s[0].re * FR[0] + s[1].re * FR[1] + s[2].re * FR[2]) * cos(PosAng) / FRtot; // Flux center of the three lenses from origin
-			c2l[i] += (s[0].im * FR[0] + s[1].im * FR[1] + s[2].im * FR[2]) * sin(PosAng) / FRtot;
+			cl = (s[0] * FR[0] + s[1] * FR[1] + s[2] * FR[2]) * (thetaE / FRtot); // Flux center of the three lenses from origin
+			c1l[i] += cl.re * cos(PosAng) - cl.im * sin(PosAng);
+			c2l[i] += cl.re * sin(PosAng) + cl.im * cos(PosAng);
 		}
 
 	}
