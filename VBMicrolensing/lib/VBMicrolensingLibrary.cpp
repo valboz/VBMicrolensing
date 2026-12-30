@@ -5509,7 +5509,7 @@ void VBMicrolensing::BinSourceBinLensAstroLightCurve(double* pr, double* ts, dou
 		y2s2[i] = (-Cphi * (u * COm + tn * SOm) - Cinc * Sphi * (tn * COm - u * SOm)) / den;
 
 		if (!turn_off_secondary_source) {
-			rho2 = rho * exp(pr[1] * mass_radius_exponent / mass_luminosity_exponent);
+			rho2 = rho * exp(pr[14] * mass_radius_exponent / mass_luminosity_exponent);
 			// Combine magnifications
 			mag1 = mags[i];
 			mag2 = FR * BinaryMag2(seps[i], q, y1s2[i], y2s2[i], rho2);
