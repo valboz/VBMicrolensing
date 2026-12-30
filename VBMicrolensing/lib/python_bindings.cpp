@@ -31,6 +31,14 @@ PYBIND11_MODULE(VBMicrolensing, m) {
         "Second limb darkening coefficient.");
     vbm.def_readwrite("minannuli", &VBMicrolensing::minannuli,
         "Minimum number of annuli to calculate for limb darkening.");
+    vbm.def_readwrite("maxannuli", &VBMicrolensing::maxannuli,
+        "Maximum number of annuli to calculate for limb darkening.");
+    vbm.def_readonly("nannuli", &VBMicrolensing::nannuli,
+        "Number of annuli used in the last limb-darkened magnification calculation.");
+    vbm.def_readonly("NPS", &VBMicrolensing::NPS,
+        "Total number of points used in the last contour integration.");
+    vbm.def_readonly("therr", &VBMicrolensing::therr,
+        "Estimated error of the last magnification calculation.");
     vbm.def_readwrite("NPcrit", &VBMicrolensing::NPcrit,
         "Number of points in critical curves.");
     vbm.def_readwrite("parallaxephemeris", &VBMicrolensing::parallaxephemeris,
