@@ -6744,7 +6744,7 @@ void VBMicrolensing::SetObjectCoordinates(char* modelfile, char* sateltabledir) 
 }
 
 void VBMicrolensing::SetObjectCoordinates(char* CoordinateString) {
-	double RA, Dec, hr, mn, sc, deg, pr, ssc, sp, r;
+	double RA, Dec, hr, mn, sc, deg, pr, ssc;
 
 	hr = mn = sc = deg = pr = ssc = -1.e100;
 	sscanf(CoordinateString, "%lf:%lf:%lf %lf:%lf:%lf", &hr, &mn, &sc, &deg, &pr, &ssc);
@@ -6758,21 +6758,40 @@ void VBMicrolensing::SetObjectCoordinates(char* CoordinateString) {
 			//rad[i] = Eq2000[i];
 			//tang[i] = North2000[i];
 		}
-		sp = 0;
-		for (int i = 0; i < 3; i++) sp += North2000[i] * Obj[i];
-		for (int i = 0; i < 3; i++) rad[i] = -North2000[i] + sp * Obj[i];
-
-		r = sqrt(rad[0] * rad[0] + rad[1] * rad[1] + rad[2] * rad[2]); // Celestial South projected orthogonal to LOS
-		rad[0] /= r;
-		rad[1] /= r;
-		rad[2] /= r;
-		tang[0] = rad[1] * Obj[2] - rad[2] * Obj[1]; // Celestial West projected orthogonal to LOS
-		tang[1] = rad[2] * Obj[0] - rad[0] * Obj[2];
-		tang[2] = rad[0] * Obj[1] - rad[1] * Obj[0];
+		SetSouthWestFrame();
+		t0old = t0parold = 1.e200; // Quantities stored at t0 and t0_par refer to the previous coordinates
 
 		coordinates_set = true;
 	}
 	else coordinates_set = false;
+}
+
+// Projects the celestial South and West directions orthogonally to the line of sight
+void VBMicrolensing::SetSouthWestFrame() {
+	double sp = 0, r;
+	for (int i = 0; i < 3; i++) sp += North2000[i] * Obj[i];
+	for (int i = 0; i < 3; i++) rad[i] = -North2000[i] + sp * Obj[i];
+
+	r = sqrt(rad[0] * rad[0] + rad[1] * rad[1] + rad[2] * rad[2]); // Celestial South projected orthogonal to LOS
+	rad[0] /= r;
+	rad[1] /= r;
+	rad[2] /= r;
+	tang[0] = rad[1] * Obj[2] - rad[2] * Obj[1]; // Celestial West projected orthogonal to LOS
+	tang[1] = rad[2] * Obj[0] - rad[0] * Obj[2];
+	tang[2] = rad[0] * Obj[1] - rad[1] * Obj[0];
+}
+
+// Selects the components of the parallax vector: 1 for North-East (default),
+// 0 for parallel/perpendicular to the Earth acceleration at t0_par
+void VBMicrolensing::SetParallaxSystem(int system) {
+	if (system == parallaxsystem) return;
+	parallaxsystem = system;
+	if (coordinates_set && parallaxsystem == 1) SetSouthWestFrame(); // ComputeParallax overwrites rad and tang only for parallaxsystem 0
+	t0old = t0parold = 1.e200; // Quantities stored at t0 and t0_par refer to the previous system
+}
+
+int VBMicrolensing::GetParallaxSystem() {
+	return parallaxsystem;
 }
 
 bool VBMicrolensing::AreCoordinatesSet() {
