@@ -5988,7 +5988,7 @@ void VBMicrolensing::BinSourceBinLensXallarap(double* pr, double* ts, double* ma
 
 		phit = omega * (ts[i] - t0_par);
 
-		disp[0] = sin(inc) * (-cos(phi) + cos(phi + phit) + phit * sin(phi));
+		disp[0] = cos(inc) * (-cos(phi) + cos(phi + phit) + phit * sin(phi));
 
 		disp[1] = -phit * cos(phi) - sin(phi) + sin(phi + phit);
 
@@ -6000,20 +6000,25 @@ void VBMicrolensing::BinSourceBinLensXallarap(double* pr, double* ts, double* ma
 		y2s[i] = -u0 * calpha - tn * salpha;
 		Mag = BinaryMag2(s, q, y1s[i], y2s[i], rho);
 
-		disp2[0] = -sin(inc) * (cos(phi) + cos(phi + phit) / qs - phit * sin(phi));
+		if (!turn_off_secondary_source) {
+			disp2[0] = -cos(inc) * (cos(phi) + cos(phi + phit) / qs - phit * sin(phi));
 
-		disp2[1] = phit * cos(phi) + sin(phi) + sin(phi + phit) / qs;
+			disp2[1] = phit * cos(phi) + sin(phi) + sin(phi + phit) / qs;
 
-		Xal2[0] = xi1 * disp2[0] - xi2 * disp2[1];
-		Xal2[1] = xi2 * disp2[0] + xi1 * disp2[1];
-		tn2 = (ts[i] - pr[6]) * tE_inv + Xal2[0];
-		u02 = pr[2] + Xal2[1];
-		y1s2 = u02 * salpha - tn2 * calpha;
-		y2s2 = -u02 * calpha - tn2 * salpha;
-		rho2 = rho * pow(qs, mass_radius_exponent);
-		Mag2 = BinaryMag2(s, q, y1s2, y2s2, rho2);
-		qs4 = pow(qs, mass_luminosity_exponent);
-		mags[i] = (Mag + qs4 * Mag2) / (1 + qs4);
+			Xal2[0] = xi1 * disp2[0] - xi2 * disp2[1];
+			Xal2[1] = xi2 * disp2[0] + xi1 * disp2[1];
+			tn2 = (ts[i] - pr[6]) * tE_inv + Xal2[0];
+			u02 = pr[2] + Xal2[1];
+			y1s2 = u02 * salpha - tn2 * calpha;
+			y2s2 = -u02 * calpha - tn2 * salpha;
+			rho2 = rho * pow(qs, mass_radius_exponent);
+			Mag2 = BinaryMag2(s, q, y1s2, y2s2, rho2);
+			qs4 = pow(qs, mass_luminosity_exponent);
+			mags[i] = (Mag + qs4 * Mag2) / (1 + qs4);
+		}
+		else {
+			mags[i] = Mag;
+		}
 	}
 }
 
@@ -6056,10 +6061,15 @@ void VBMicrolensing::BinSourceSingleLensXallarap(double* pr, double* ts, double*
 		u2 = sqrt(tn2 * tn2 + u02 * u02);
 		y1s2[i] = -tn2;
 		y2s2[i] = -u02;
-		rho2 = rho * pow(qs, mass_radius_exponent);
-		Mag2 = ESPLMag2(u2, rho2);  /*If you want only the second source put =0, otherwise replace ESPLMag2(u2, rho2);*/
-		qs4 = pow(qs, mass_luminosity_exponent);
-		mags[i] = (Mag + qs4 * Mag2) / (1 + qs4);
+		if (!turn_off_secondary_source) {
+			rho2 = rho * pow(qs, mass_radius_exponent);
+			Mag2 = ESPLMag2(u2, rho2);  /*If you want only the second source put =0, otherwise replace ESPLMag2(u2, rho2);*/
+			qs4 = pow(qs, mass_luminosity_exponent);
+			mags[i] = (Mag + qs4 * Mag2) / (1 + qs4);
+		}
+		else {
+			mags[i] = Mag;
+		}
 	}
 }
 

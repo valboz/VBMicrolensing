@@ -134,7 +134,7 @@ $(\xi_\parallel, \xi_\perp)$, projections of the node lines parallel and perpend
 
 $\omega = \frac{2\pi}{T}$, orbital angular velocity;
 
-$i$, inclination of the orbit;
+$i$, inclination of the orbit ($i = 0$ face-on);
 
 $\phi_0$, phase at time $t_0$ from the line of nodes;
 
