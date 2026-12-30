@@ -6930,9 +6930,10 @@ void VBMicrolensing::ComputeParallax(double t, double t0) {
 			lighttravel0 = lighttravel0par;
 		}
 		else {
-			lighttravel0 = 0; //Only non-zero for t in JD
-			if (!t_in_BJD && t0 != t0old) {
+			if (t_in_BJD) lighttravel0 = 0; //Only non-zero for t in JD
+			else if (t0 != t0old) {
 				t0old = t0;
+				lighttravel0 = 0;
 				ty = (t0 - startEar) / stepEar;
 				ic = (int)floor(ty);
 				ty -= ic;
@@ -7074,9 +7075,10 @@ void VBMicrolensing::ComputeParallax(double t, double t0) {
 			lighttravel0 = lighttravel0par;
 		}
 		else {
-			lighttravel0 = 0; //Only non-zero for t in JD
-			if (!t_in_BJD && t0 != t0old) {
+			if (t_in_BJD) lighttravel0 = 0; //Only non-zero for t in JD
+			else if (t0 != t0old) {
 				t0old = t0;
+				lighttravel0 = 0;
 				ty = (t0 - 1545) / 36525.0;
 
 				a = a0 + adot * ty;
