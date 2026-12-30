@@ -1412,7 +1412,9 @@ double VBMicrolensing::BinaryMagDark(double a, double q, double y1, double y2, d
 void VBMicrolensing::BinaryMagMultiDark(double a, double q, double y1, double y2, double RSv, double* a1_list, int nfil, double* mag_list, double Tol) {
 	annulus* scan;
 	int imax = 0;
-	double Mag, r2, cr2, scr2, a1;
+	double Mag, r2, cr2, scr2, a1_saved = a1, a1_band;
+
+	if (nfil <= 0) return;
 
 	multidark = true;
 
@@ -1425,12 +1427,12 @@ void VBMicrolensing::BinaryMagMultiDark(double a, double q, double y1, double y2
 	for (int i = 0; i < nfil; i++) {
 		if (i != imax) {
 			Mag = 0;
-			a1 = a1_list[i];
+			a1_band = a1_list[i];
 			for (scan = annlist->next; scan; scan = scan->next) {
 				r2 = scan->bin * scan->bin;
 				cr2 = 1 - r2;
 				scr2 = sqrt(cr2);
-				scan->cum = (3 * r2 * (1 - a1) - 2 * a1 * (scr2 * cr2 - 1)) / (3 - a1);
+				scan->cum = (3 * r2 * (1 - a1_band) - 2 * a1_band * (scr2 * cr2 - 1)) / (3 - a1_band);
 				Mag += (scan->bin * scan->bin * scan->Mag - scan->prev->bin * scan->prev->bin * scan->prev->Mag) * (scan->cum - scan->prev->cum) / (scan->bin * scan->bin - scan->prev->bin * scan->prev->bin);
 			}
 			mag_list[i] = Mag;
@@ -1443,6 +1445,7 @@ void VBMicrolensing::BinaryMagMultiDark(double a, double q, double y1, double y2
 		annlist = scan;
 	}
 
+	a1 = a1_saved;
 	multidark = false;
 }
 

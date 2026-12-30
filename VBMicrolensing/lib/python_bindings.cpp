@@ -274,9 +274,23 @@ PYBIND11_MODULE(VBMicrolensing, m) {
                 Magnification.
             )mydelimiter");
     vbm.def("BinaryMagMultiDark",
-        (void (VBMicrolensing::*)(double, double, double, double, double, std::vector<double> a1_list, int, std::vector<double> mag_list, double))
-        & VBMicrolensing::BinaryMagMultiDark,
-        py::return_value_policy::reference,
+        [](VBMicrolensing& self, double s, double q, double y1, double y2, double rho,
+            std::vector<double> a1_list, int n_filters, py::object mag_list, double accuracy) {
+            if (n_filters <= 0) {
+                throw py::value_error("n_filters must be positive");
+            }
+            if (static_cast<size_t>(n_filters) > a1_list.size()) {
+                throw py::value_error("n_filters exceeds length of a1_list");
+            }
+            if (static_cast<size_t>(n_filters) > py::len(mag_list)) {
+                throw py::value_error("n_filters exceeds length of mag_list");
+            }
+            std::vector<double> mags(n_filters);
+            self.BinaryMagMultiDark(s, q, y1, y2, rho, a1_list.data(), n_filters, mags.data(), accuracy);
+            for (int i = 0; i < n_filters; i++) {
+                mag_list[py::int_(i)] = mags[i];
+            }
+        },
         R"mydelimiter(
             Magnification of a limb-darkened source by a binary lens in \
             different filters with different limb darkening coefficients.
