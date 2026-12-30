@@ -1,4 +1,4 @@
-// VBMicrolensing v5.7 (2026) 
+// VBMicrolensing v5.8 (2027) 
 //
 // This code has been developed by Valerio Bozza (University of Salerno) and collaborators.
 // Check the repository at https://github.com/valboz/VBMicrolensing
