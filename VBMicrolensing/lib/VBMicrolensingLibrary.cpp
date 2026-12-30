@@ -712,6 +712,7 @@ double VBMicrolensing::ESPLMagDark(double u, double RSv) {
 		astrox1 = LDastrox1;
 
 	}
+	Mag0 = 0;
 	return Mag;
 }
 
