@@ -7226,8 +7226,8 @@ void VBMicrolensing::ComputeParallax(double t, double t0) {
 
 
 void VBMicrolensing::t0_from_t0_par(double t0_in, double tE_in, double u0_in, double pai1_in, double pai2_in) {
-	double u, u1, duleft, duright, dun;
-	double tleft, tright, tn, t, pai, pai_psi;
+	double duleft, duright, dun;
+	double tleft, tright, tn, pai, pai_psi;
 
 	t0 = t0_in;
 	tE_inv = 1 / tE_in;
@@ -7235,22 +7235,35 @@ void VBMicrolensing::t0_from_t0_par(double t0_in, double tE_in, double u0_in, do
 	pai1 = pai1_in;
 	pai2 = pai2_in;
 
-	tleft = tn = (t0 + t0_par) * 0.5;
-	tright = (1.5 * t0 - 0.5 * t0_par);
+	double dt0 = fabs(t0 - t0_par) * 0.5;
+	if (dt0 < 1.0) dt0 = 1.0;
+	tleft = t0 - dt0;
+	tright = t0 + dt0;
 
 	duleft = du_par(tleft);
 	duright = du_par(tright);
-	if (duleft < 0 && duright < 0) {
-		tright += tright - tleft;
+	int expand = 0;
+	while (duleft < 0 && duright < 0 && expand < 30) {
+		double span = tright - tleft;
+		tleft = tright;
+		duleft = duright;
+		tright += span * 2.0;
 		duright = du_par(tright);
+		expand++;
 	}
-	if (duleft > 0 && duright > 0) {
-		tleft -= tright - tleft;
+	expand = 0;
+	while (duleft > 0 && duright > 0 && expand < 30) {
+		double span = tright - tleft;
+		tright = tleft;
+		duright = duleft;
+		tleft -= span * 2.0;
 		duleft = du_par(tleft);
+		expand++;
 	}
 	int iter = 0;
-	while (fabs(tright - tleft) > 1.e-9 && iter < 50) {
-		tn = (tleft * duright - tright * duleft) / (duright - duleft);
+	tn = 0.5 * (tleft + tright);
+	while (fabs(tright - tleft) > 1.e-9 && iter < 80) {
+		tn = 0.5 * (tleft + tright);
 		dun = du_par(tn);
 		if (dun < 0) {
 			tleft = tn;
@@ -7262,6 +7275,8 @@ void VBMicrolensing::t0_from_t0_par(double t0_in, double tE_in, double u0_in, do
 		}
 		iter++;
 	}
+	tn = 0.5 * (tleft + tright);
+	du_par(tn);
 
 	t0_out = tn;
 	pai = sqrt(pai1 * pai1 + pai2 * pai2);
@@ -7271,22 +7286,26 @@ void VBMicrolensing::t0_from_t0_par(double t0_in, double tE_in, double u0_in, do
 }
 
 double VBMicrolensing::du_par(double t) {
-	double tn, tn1, un, un1, dt = 1.e-6, u;
+	double tn, un, dtn, dun, u;
 	ComputeParallax(t, t0);
 	tn = (t + lighttravel - t0 - lighttravel0) * tE_inv + pai1 * Et[0] + pai2 * Et[1];
 	un = u0 + pai1 * Et[1] - pai2 * Et[0];
 	u = sqrt(tn * tn + un * un);
-	u0_out = u;
-	alpha_out = atan2(tn, un);
-	ComputeParallax(t + dt, t0);
-	tn1 = (t + dt + lighttravel - t0 - lighttravel0) * tE_inv + pai1 * Et[0] + pai2 * Et[1];
-	un1 = u0 + pai1 * Et[1] - pai2 * Et[0];
-	if (un * (tn1 - tn) < 0) {
-		u0_out = -u;
-		alpha_out += M_PI;
-	}
-	tE_out = dt / sqrt((tn1 - tn) * (tn1 - tn) + (un1 - un) * (un1 - un));
-	return sqrt(tn1 * tn1 + un1 * un1) - u;
+	double vt0_old0 = vt0[0], vt0_old1 = vt0[1];
+	int saved_fixed = t0_par_fixed;
+	double saved_t0par = t0_par;
+	t0_par_fixed = 0;
+	ComputeParallax(t, t);
+	double dv0 = vt0[0] - vt0_old0;
+	double dv1 = vt0[1] - vt0_old1;
+	t0_par_fixed = saved_fixed;
+	t0_par = saved_t0par;
+	dtn = tE_inv + pai1 * dv0 + pai2 * dv1;
+	dun = pai1 * dv1 - pai2 * dv0;
+	u0_out = (un * dtn - tn * dun < 0) ? -u : u;
+	alpha_out = -atan2(dun, dtn);
+	tE_out = 1.0 / sqrt(dtn * dtn + dun * dun);
+	return tn * dtn + un * dun;
 }
 
 
