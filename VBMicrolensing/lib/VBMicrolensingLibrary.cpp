@@ -5531,14 +5531,21 @@ void VBMicrolensing::BinSourceBinLensAstroLightCurve(double* pr, double* ts, dou
 
 
 void VBMicrolensing::TripleAstroLightCurve(double* pr, double* ts, double* mags, double* c1s, double* c2s, double* c1l, double* c2l, double* y1s, double* y2s, int np) {
-	double rho = exp(pr[4]), tn, tE_inv = exp(-pr[5]), u, u0 = pr[2], t0 = pr[6], pai1 = pr[10], pai2 = pr[11];
+	double rho = exp(pr[4]), tn, u; // rho must stay local: MultiMag0 and MultiMag overwrite the member
 	double q[3] = { 1, exp(pr[1]),exp(pr[8]) };
 	double FR[3];
 	double FRtot;
 	complex s[3];
 	double salpha = sin(pr[3]), calpha = cos(pr[3]), sbeta = sin(pr[9]), cbeta = cos(pr[9]);
+	u0 = pr[2];
+	t0 = pr[6];
+	tE_inv = exp(-pr[5]);
+	pai1 = pr[10];
+	pai2 = pr[11];
+	alpha = pr[3];
 	iastro = 12;
 	dPosAng = 0;
+	t0old = t0parold = 1.e200;
 	parallaxextrapolation = 0;
 
 	s[0] = exp(pr[0]) / (q[0] + q[1]);
@@ -5587,7 +5594,7 @@ void VBMicrolensing::TripleAstroLightCurve(double* pr, double* ts, double* mags,
 
 
 void VBMicrolensing::TripleAstroLightCurveOrbital(double* pr, double* ts, double* mags, double* c1s, double* c2s, double* c1l, double* c2l, double* y1s, double* y2s, double* seps, double* seps2, double* psis, int np) {
-	double s1 = exp(pr[0]), rho = exp(pr[4]), tn, tE_inv = exp(-pr[5]), u, u0 = pr[2], t0 = pr[6], pai1 = pr[10], pai2 = pr[11], w1 = pr[12], w2 = pr[13], w3 = pr[14];
+	double s1 = exp(pr[0]), rho = exp(pr[4]), tn, u, w1 = pr[12], w2 = pr[13], w3 = pr[14];
 	double q[3] = { 1, exp(pr[1]),exp(pr[8]) }, s2 = exp(pr[7]);
 	double FR[3];
 	double FRtot;
@@ -5596,6 +5603,12 @@ void VBMicrolensing::TripleAstroLightCurveOrbital(double* pr, double* ts, double
 	double w, phi0, inc, phi, Cinc, Sinc, Cphi, Sphi, Cphi0, Sphi0, pphi0, COm, SOm, s_true, pphi;
 	double w13, w123, den, den0;
 	double pphi0_2, phi0_2, s2_true, den0_2, Cphi0_2, Sphi0_2, w_2, phi_2, Cphi_2, Sphi_2, den_2, pphi_2;
+	u0 = pr[2];
+	t0 = pr[6];
+	tE_inv = exp(-pr[5]);
+	pai1 = pr[10];
+	pai2 = pr[11];
+	alpha = pr[3];
 	iastro = 15;
 	//	dPosAng = 0;
 	t0old = t0parold = 1.e200;
