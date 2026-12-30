@@ -6010,12 +6010,9 @@ void VBMicrolensing::BinSourceSingleLensXallarap(double* pr, double* ts, double*
 
 
 
-	t0_par = pr[1];
-
-
 	for (int i = 0; i < np; i++) {
 
-		phit = omega * (ts[i] - t0_par);
+		phit = omega * (ts[i] - t0);
 
 		disp[0] = cos(inc) * (-cos(phi) + cos(phi + phit) + phit * sin(phi));
 
