@@ -4984,8 +4984,8 @@ void VBMicrolensing::PSPLAstroLightCurve(double* pr, double* ts, double* mags, d
 		y2s[i] = -u1;
 		mags[i] = PSPLMag(u);
 		if (astrometry) {
-			c1s[i] = astrox1 * y1s[i] / u;
-			c2s[i] = astrox1 * y2s[i] / u;
+			c1s[i] = (u > 0) ? astrox1 * y1s[i] / u : 0;
+			c2s[i] = (u > 0) ? astrox1 * y2s[i] / u : 0;
 			ComputeCentroids(pr, ts[i], &c1s[i], &c2s[i], &c1l[i], &c2l[i]);
 		}
 	}
@@ -5016,8 +5016,8 @@ void VBMicrolensing::ESPLAstroLightCurve(double* pr, double* ts, double* mags, d
 		y2s[i] = -u1;
 		mags[i] = ESPLMag2(u, rho);
 		if (astrometry) {
-			c1s[i] = astrox1 * y1s[i] / u;
-			c2s[i] = astrox1 * y2s[i] / u;
+			c1s[i] = (u > 0) ? astrox1 * y1s[i] / u : 0;
+			c2s[i] = (u > 0) ? astrox1 * y2s[i] / u : 0;
 			ComputeCentroids(pr, ts[i], &c1s[i], &c2s[i], &c1l[i], &c2l[i]);
 		}
 	}
@@ -5324,8 +5324,8 @@ void VBMicrolensing::BinSourceAstroLightCurveXallarap(double* pr, double* ts, do
 		y2s[i] = -u;
 		mags[i] = ESPLMag2(utot, rho);
 		if (astrometry) {
-			c1s[i] = astrox1 * y1s[i] / utot;
-			c2s[i] = astrox1 * y2s[i] / utot;
+			c1s[i] = (utot > 0) ? astrox1 * y1s[i] / utot : 0;
+			c2s[i] = (utot > 0) ? astrox1 * y2s[i] / utot : 0;
 		}
 		// Position of source 2
 		tn = tnB + xt * s2;
