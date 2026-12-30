@@ -6129,9 +6129,9 @@ void VBMicrolensing::LightCurve(double* pr, double* ts, double* mags, double* y1
 		y1s[i] = -tn;
 		y2s[i] = 0.;
 		mindi = 1.e100;
-		for (int i = 0; i < n; i++) {
-			di = fabs(y1s[i] - a[i].re) + fabs(y2s[i] - a[i].im);
-			di /= sqrt(m[i]);
+		for (int j = 0; j < n; j++) {
+			di = fabs(y1s[i] - s_offset->re - a[j].re) + fabs(y2s[i] - s_offset->im - a[j].im);
+			di /= sqrt(m[j]);
 			if (di < mindi) mindi = di;
 		}
 		if (mindi >= 10.) {
