@@ -6751,7 +6751,7 @@ void VBMicrolensing::SetObjectCoordinates(char* CoordinateString) {
 	if (hr >= 0 && hr < 24 && mn >= 0 && mn < 60 && sc >= 0 && sc < 60 && deg >= -90 && deg <= 90 && pr >= 0 && pr < 60 && ssc >= 0 && ssc < 60) {
 		RA = (hr + mn / 60 + sc / 3600) * M_PI / 12;
 		Dec = (fabs(deg) + pr / 60 + ssc / 3600) * M_PI / 180;
-		if (deg < 0) Dec = -Dec;
+		if (signbit(deg)) Dec = -Dec; // also for -00:mm:ss
 
 		for (int i = 0; i < 3; i++) {
 			Obj[i] = (cos(RA) * cos(Dec) * Eq2000[i] + sin(RA) * cos(Dec) * Quad2000[i] + sin(Dec) * North2000[i]);
