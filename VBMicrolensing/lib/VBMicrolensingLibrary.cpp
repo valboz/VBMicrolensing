@@ -1241,7 +1241,7 @@ double VBMicrolensing::BinaryMagDark(double a, double q, double y1, double y2, d
 
 	Mag = -1.0;
 	Magold = 0.;
-	Tolv = Tol;
+	Tolv = Tolnew;
 	LDastrox1 = LDastrox2 = 0.0;
 	c = 0;
 	totNPS = 1;
@@ -3063,7 +3063,7 @@ double VBMicrolensing::MultiMagDark(double y1s, double y2s, double RSv, double T
 
 	Mag = -1.0;
 	Magold = 0.;
-	Tolv = Tol;
+	Tolv = Tolnew;
 	LDastrox1 = LDastrox2 = 0.0;
 	c = 0;
 	totNPS = 1;
