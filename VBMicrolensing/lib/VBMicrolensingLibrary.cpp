@@ -712,6 +712,7 @@ double VBMicrolensing::ESPLMagDark(double u, double RSv) {
 		astrox1 = LDastrox1;
 
 	}
+	Mag0 = 0;
 	return Mag;
 }
 
@@ -1406,6 +1407,7 @@ double VBMicrolensing::BinaryMagDark(double a, double q, double y1, double y2, d
 		astrox1 = LDastrox1;
 		astrox2 = LDastrox2;
 	}
+	Mag0 = 0;
 	return Mag;
 }
 
@@ -3227,6 +3229,7 @@ double VBMicrolensing::MultiMagDark(double y1s, double y2s, double RSv, double T
 		astrox1 = LDastrox1;
 		astrox2 = LDastrox2;
 	}
+	Mag0 = 0;
 	return Mag;
 }
 
