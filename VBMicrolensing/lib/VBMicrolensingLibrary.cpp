@@ -561,7 +561,7 @@ double VBMicrolensing::ESPLMag2(double u, double rho) {
 	quad = 4 * u2_1 * rho2 / (u2 * u * u2_4 * u2_4 * s_u2_4); //quadrupole correction
 
 	//	if (u6 * (1 + 0.003 * rho2Tol) > 0.027680640625 * rho2Tol * rho2Tol) {
-	if (quad * 10 < Tol) {
+	if (quad * 10 < Tol && u > 2 * rho) {
 		u2_2 = u2 + 2;
 		Mag = u2_2 / (u * s_u2_4) + quad;
 		if (astrometry) {
