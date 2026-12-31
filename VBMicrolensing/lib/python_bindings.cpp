@@ -356,17 +356,20 @@ PYBIND11_MODULE(VBMicrolensing, m) {
     vbm.def("ImageContours",
         [](VBMicrolensing& self, double s, double q, double y1, double y2, double rho)
         {
-            _sols_for_skiplist_curve* cimages;
+            _sols_for_skiplist_curve* cimages = nullptr;
             std::vector<std::vector<std::vector<double> > > images;
             self.BinaryMag(s, q, y1, y2, rho, self.Tol, &cimages);
 
-            for (_skiplist_curve* scurve = cimages->first; scurve; scurve = scurve->next) {
-                std::vector<std::vector<double> > newimage(2);
-                for (_point* scan = scurve->first; scan; scan = scan->next) {
-                    newimage[0].push_back(scan->x1);
-                    newimage[1].push_back(scan->x2);
+            if (cimages) {
+                for (_skiplist_curve* scurve = cimages->first; scurve; scurve = scurve->next) {
+                    std::vector<std::vector<double> > newimage(2);
+                    for (_point* scan = scurve->first; scan; scan = scan->next) {
+                        newimage[0].push_back(scan->x1);
+                        newimage[1].push_back(scan->x2);
+                    }
+                    images.push_back(newimage);
                 }
-                images.push_back(newimage);
+                delete cimages;
             }
 
             return images;
@@ -399,17 +402,20 @@ PYBIND11_MODULE(VBMicrolensing, m) {
     vbm.def("MultiImageContours",
         [](VBMicrolensing& self, double y1, double y2, double rho)
         {
-            _sols_for_skiplist_curve* cimages;
+            _sols_for_skiplist_curve* cimages = nullptr;
             std::vector<std::vector<std::vector<double> > > images;
             self.MultiMag(y1, y2, rho, self.Tol, &cimages);
 
-            for (_skiplist_curve* scurve = cimages->first; scurve; scurve = scurve->next) {
-                std::vector<std::vector<double> > newimage(2);
-                for (_point* scan = scurve->first; scan; scan = scan->next) {
-                    newimage[0].push_back(scan->x1);
-                    newimage[1].push_back(scan->x2);
+            if (cimages) {
+                for (_skiplist_curve* scurve = cimages->first; scurve; scurve = scurve->next) {
+                    std::vector<std::vector<double> > newimage(2);
+                    for (_point* scan = scurve->first; scan; scan = scan->next) {
+                        newimage[0].push_back(scan->x1);
+                        newimage[1].push_back(scan->x2);
+                    }
+                    images.push_back(newimage);
                 }
-                images.push_back(newimage);
+                delete cimages;
             }
 
             return images;
