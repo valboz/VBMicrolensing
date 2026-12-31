@@ -6893,12 +6893,34 @@ void VBMicrolensing::ComputeParallax(double t, double t0) {
 		if (!reftable) {
 			LoadRefEphemeris(RefEphemerisFile);
 		}
+		if (!reftable || ndataEar < 2) return;
+		auto interpEar = [&](double epoch, double* out, int& idx, double& frac) -> bool {
+			bool clamped = false;
+			frac = (epoch - startEar) / stepEar;
+			if (frac < 0) {
+				parallaxextrapolation = 1;
+				idx = 0;
+				frac = 0;
+				clamped = true;
+			}
+			else if (frac >= ndataEar - 1) {
+				if (frac > ndataEar - 1) {
+					parallaxextrapolation = 1;
+					clamped = true;
+				}
+				idx = ndataEar - 2;
+				frac = 1;
+			}
+			else {
+				idx = (int)floor(frac);
+				frac -= idx;
+			}
+			for (int i = 0; i < 3; i++) out[i] = posEar[idx][i] * (1 - frac) + posEar[idx + 1][i] * frac;
+			return clamped;
+		};
 		if (t0_par != t0parold) {
 			t0parold = t0_par;
-			ty = (t0_par - startEar) / stepEar;
-			ic = (int)floor(ty);
-			ty -= ic;
-			for (int i = 0; i < 3; i++) Ear[i] = posEar[ic][i] * (1 - ty) + posEar[ic + 1][i] * ty;
+			bool t0par_clamped = interpEar(t0_par, Ear, ic, ty);
 			if (t_in_BJD) {
 				double told = t0_par, tnew;
 				lighttravel0par = 0;
@@ -6907,22 +6929,30 @@ void VBMicrolensing::ComputeParallax(double t, double t0) {
 				tnew = t0_par - lighttravel0par;
 				while (fabs(told - tnew) > 1.e-8) {
 					told = tnew;
-					ty = (told - startEar) / stepEar;
-					ic = (int)floor(ty);
-					ty -= ic;
-					for (int i = 0; i < 3; i++) Ear[i] = posEar[ic][i] * (1 - ty) + posEar[ic + 1][i] * ty;
+					if (interpEar(told, Ear, ic, ty)) t0par_clamped = true;
 					lighttravel0par = 0;
 					for (int i = 0; i < 3; i++) lighttravel0par += Ear[i] * Obj[i];
 					lighttravel0par *= au_c;
 					tnew = t0_par - lighttravel0par;
 				}
 			}
+			if (t0par_clamped) t0parold = 1.e200;
 			for (int i = 0; i < 3; i++) {
 				if (ty > 0.5) {
-					vEar[i] = ((posEar[ic + 2][i] - posEar[ic + 1][i]) * (ty - 0.5) + (posEar[ic + 1][i] - posEar[ic][i]) * (1.5 - ty)) / stepEar;
+					if (ic < ndataEar - 2) {
+						vEar[i] = ((posEar[ic + 2][i] - posEar[ic + 1][i]) * (ty - 0.5) + (posEar[ic + 1][i] - posEar[ic][i]) * (1.5 - ty)) / stepEar;
+					}
+					else {
+						vEar[i] = (posEar[ic + 1][i] - posEar[ic][i]) / stepEar;
+					}
 				}
 				else {
-					vEar[i] = ((posEar[ic][i] - posEar[ic - 1][i]) * (0.5 - ty) + (posEar[ic + 1][i] - posEar[ic][i]) * (ty + 0.5)) / stepEar;
+					if (ic > 0) {
+						vEar[i] = ((posEar[ic][i] - posEar[ic - 1][i]) * (0.5 - ty) + (posEar[ic + 1][i] - posEar[ic][i]) * (ty + 0.5)) / stepEar;
+					}
+					else {
+						vEar[i] = (posEar[ic + 1][i] - posEar[ic][i]) / stepEar;
+					}
 				}
 			}
 			if (parallaxsystem != 1) {
@@ -6960,10 +6990,7 @@ void VBMicrolensing::ComputeParallax(double t, double t0) {
 			else if (t0 != t0old) {
 				t0old = t0;
 				lighttravel0 = 0;
-				ty = (t0 - startEar) / stepEar;
-				ic = (int)floor(ty);
-				ty -= ic;
-				for (int i = 0; i < 3; i++) Ear[i] = posEar[ic][i] * (1 - ty) + posEar[ic + 1][i] * ty;
+				if (interpEar(t0, Ear, ic, ty)) t0old = 1.e200;
 				for (int i = 0; i < 3; i++) {
 					lighttravel0 += Ear[i] * Obj[i];
 				}
@@ -6974,12 +7001,7 @@ void VBMicrolensing::ComputeParallax(double t, double t0) {
 
 
 
-		ty = (t - startEar) / stepEar;
-		ic = (int)floor(ty);
-		ty -= ic;
-		if (ic < 0) { parallaxextrapolation = 1; ic = 0; ty = 0; }
-		if (ic >= ndataEar) { parallaxextrapolation = 1; ic = ndataEar - 1; ty = 1; }
-		for (int i = 0; i < 3; i++) Ear[i] = posEar[ic][i] * (1 - ty) + posEar[ic + 1][i] * ty;
+		interpEar(t, Ear, ic, ty);
 		// Ear is the observer: the Earth, plus the spacecraft offset at the same time if a satellite is selected.
 		// The light travel time to the reference center, and the instant of reception found by the iteration
 		// below, are then those of the spacecraft rather than of the Earth.
@@ -6995,12 +7017,7 @@ void VBMicrolensing::ComputeParallax(double t, double t0) {
 			tnew = t - lighttravel;
 			while (fabs(told - tnew) > 1.e-8) {
 				told = tnew;
-				ty = (told - startEar) / stepEar;
-				ic = (int)floor(ty);
-				ty -= ic;
-				if (ic < 0) { parallaxextrapolation = 1; ic = 0; ty = 0; }
-				if (ic >= ndataEar) { parallaxextrapolation = 1; ic = ndataEar - 1; ty = 1; }
-				for (int i = 0; i < 3; i++) Ear[i] = posEar[ic][i] * (1 - ty) + posEar[ic + 1][i] * ty;
+				interpEar(told, Ear, ic, ty);
 				if (satellite > 0 && satellite <= nsat) {
 					SatellitePosition(told, Sat);
 					for (int i = 0; i < 3; i++) Ear[i] += Sat[i];
